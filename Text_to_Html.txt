@@ -1,0 +1,2051 @@
+<p style="text-align: start;"><span style="color: rgb(244, 240, 235); font-family: baselGrotesk, &quot;baselGrotesk Fallback&quot;, ui-sans-serif, system-ui, sans-serif, &quot;Apple Color Emoji&quot;, &quot;Segoe UI Emoji&quot;, &quot;Segoe UI Symbol&quot;, &quot;Noto Color Emoji&quot;; font-size: medium; font-style: normal; font-weight: 400; text-align: start; text-indent: 0px; text-transform: none; white-space: pre; background-color: rgb(37, 37, 35); float: none; display: inline !important;">&lt;!DOCTYPE html&gt;
+&lt;html lang="en"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+    &lt;title&gt;SecureAuth - Login&lt;/title&gt;
+    &lt;style&gt;
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-light: #3b82f6;
+            --bg-dark: #0f172a;
+            --bg-card: #1e293b;
+            --bg-input: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: #475569;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --accent: #8b5cf6;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Background Animation */
+        .bg-animation {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-animation .circle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(37, 99, 235, 0.05);
+            animation: float 20s infinite;
+        }
+
+        .bg-animation .circle:nth-child(1) {
+            width: 400px;
+            height: 400px;
+            top: -100px;
+            right: -100px;
+            animation-delay: 0s;
+            animation-duration: 25s;
+        }
+
+        .bg-animation .circle:nth-child(2) {
+            width: 300px;
+            height: 300px;
+            bottom: -50px;
+            left: -50px;
+            animation-delay: 5s;
+            animation-duration: 20s;
+        }
+
+        .bg-animation .circle:nth-child(3) {
+            width: 200px;
+            height: 200px;
+            top: 50%;
+            left: 50%;
+            animation-delay: 10s;
+            animation-duration: 30s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.5; }
+            25% { transform: translate(50px, -50px) scale(1.1); opacity: 0.8; }
+            50% { transform: translate(-30px, 80px) scale(0.9); opacity: 0.6; }
+            75% { transform: translate(70px, 30px) scale(1.05); opacity: 0.7; }
+        }
+
+        /* Login Container */
+        .login-container {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .login-card {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 48px 40px;
+            width: 100%;
+            max-width: 440px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .login-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--accent), var(--primary-light));
+        }
+
+        .logo-section {
+            text-align: center;
+            margin-bottom: 36px;
+        }
+
+        .logo-icon {
+            width: 70px;
+            height: 70px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            font-size: 32px;
+            box-shadow: 0 10px 30px rgba(37, 99, 235, 0.3);
+        }
+
+        .logo-section h1 {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+            margin-bottom: 6px;
+        }
+
+        .logo-section p {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* Step Indicator */
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 32px;
+        }
+
+        .step-dot {
+            width: 40px;
+            height: 4px;
+            border-radius: 2px;
+            background: var(--bg-input);
+            transition: all 0.4s ease;
+        }
+
+        .step-dot.active {
+            background: var(--primary);
+            width: 50px;
+        }
+
+        .step-dot.completed {
+            background: var(--success);
+        }
+
+        /* Form Styles */
+        .form-step {
+            display: none;
+            animation: slideIn 0.4s ease;
+        }
+
+        .form-step.active {
+            display: block;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(30px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .phone-input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 24px;
+        }
+
+        .country-select-wrapper {
+            position: relative;
+            min-width: 130px;
+        }
+
+        .country-select {
+            width: 100%;
+            height: 52px;
+            background: var(--bg-input);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 14px;
+            padding: 0 12px;
+            cursor: pointer;
+            appearance: none;
+            -webkit-appearance: none;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .country-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+        }
+
+        .country-select-wrapper::after {
+            content: '▾';
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+            pointer-events: none;
+            font-size: 12px;
+        }
+
+        .phone-input {
+            flex: 1;
+            height: 52px;
+            background: var(--bg-input);
+            border: 2px solid transparent;
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 16px;
+            padding: 0 16px;
+            letter-spacing: 1px;
+            transition: all 0.3s ease;
+            outline: none;
+        }
+
+        .phone-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+        }
+
+        .phone-input::placeholder {
+            color: var(--text-muted);
+            letter-spacing: 0;
+        }
+
+        /* Code Input */
+        .code-input-container {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 16px;
+        }
+
+        .code-digit {
+            width: 58px;
+            height: 64px;
+            background: var(--bg-input);
+            border: 2px solid transparent;
+            border-radius: 14px;
+            color: var(--text-primary);
+            font-size: 24px;
+            font-weight: 700;
+            text-align: center;
+            transition: all 0.3s ease;
+            outline: none;
+            caret-color: var(--primary);
+        }
+
+        .code-digit:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .code-digit.filled {
+            border-color: var(--success);
+            background: rgba(16, 185, 129, 0.1);
+        }
+
+        .code-hint {
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-bottom: 28px;
+        }
+
+        .code-hint span {
+            color: var(--primary-light);
+            font-weight: 600;
+        }
+
+        /* Buttons */
+        .btn {
+            width: 100%;
+            height: 52px;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            letter-spacing: 0.3px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(37, 99, 235, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-secondary {
+            background: var(--bg-input);
+            color: var(--text-primary);
+            margin-top: 12px;
+        }
+
+        .btn-secondary:hover {
+            background: var(--border);
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top: 2px solid white;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Error Message */
+        .error-msg {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-bottom: 16px;
+            display: none;
+            animation: shake 0.4s ease;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        .success-msg {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            margin-bottom: 16px;
+            display: none;
+        }
+
+        /* Terms */
+        .terms {
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 24px;
+            line-height: 1.6;
+        }
+
+        .terms a {
+            color: var(--primary-light);
+            text-decoration: none;
+        }
+
+        .terms a:hover {
+            text-decoration: underline;
+        }
+
+        /* Phone Display */
+        .phone-display {
+            text-align: center;
+            margin-bottom: 24px;
+        }
+
+        .phone-display .phone-number {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 4px;
+        }
+
+        .phone-display .change-link {
+            color: var(--primary-light);
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .phone-display .change-link:hover {
+            text-decoration: underline;
+        }
+
+        /* Timer */
+        .resend-timer {
+            text-align: center;
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 16px;
+        }
+
+        .resend-timer .resend-btn {
+            color: var(--primary-light);
+            cursor: pointer;
+            font-weight: 600;
+            background: none;
+            border: none;
+            font-size: 13px;
+            display: none;
+        }
+
+        .resend-timer .resend-btn:hover {
+            text-decoration: underline;
+        }
+
+        /* Dashboard */
+        .dashboard-container {
+            display: none;
+            min-height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        .dashboard-nav {
+            background: var(--bg-card);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 0 32px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .nav-brand-icon {
+            width: 36px;
+            height: 36px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .nav-user {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .nav-user-info {
+            text-align: right;
+        }
+
+        .nav-user-name {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .nav-user-phone {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .avatar {
+            width: 38px;
+            height: 38px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .logout-btn {
+            background: rgba(239, 68, 68, 0.1);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .logout-btn:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .dashboard-content {
+            padding: 32px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .welcome-banner {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 20px;
+            padding: 40px;
+            margin-bottom: 32px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .welcome-banner::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 300px;
+            height: 300px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 50%;
+        }
+
+        .welcome-banner h2 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .welcome-banner p {
+            font-size: 15px;
+            opacity: 0.85;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+        }
+
+        .stat-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .stat-icon.blue { background: rgba(37, 99, 235, 0.15); }
+        .stat-icon.green { background: rgba(16, 185, 129, 0.15); }
+        .stat-icon.purple { background: rgba(139, 92, 246, 0.15); }
+        .stat-icon.orange { background: rgba(245, 158, 11, 0.15); }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: var(--text-muted);
+        }
+
+        .content-card {
+            background: var(--bg-card);
+            border-radius: 16px;
+            padding: 28px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .content-card h3 {
+            font-size: 18px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .activity-list {
+            list-style: none;
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 14px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .activity-dot.success { background: var(--success); }
+        .activity-dot.info { background: var(--primary-light); }
+        .activity-dot.warning { background: var(--warning); }
+
+        .activity-text {
+            flex: 1;
+            font-size: 14px;
+        }
+
+        .activity-time {
+            font-size: 12px;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        /* Admin Panel */
+        .admin-container {
+            display: none;
+            min-height: 100vh;
+            position: relative;
+            z-index: 1;
+        }
+
+        .admin-nav {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 0 32px;
+            height: 64px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .admin-badge {
+            background: var(--danger);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .admin-content {
+            padding: 32px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .admin-header {
+            margin-bottom: 32px;
+        }
+
+        .admin-header h2 {
+            font-size: 28px;
+            margin-bottom: 8px;
+        }
+
+        .admin-header p {
+            color: var(--text-muted);
+        }
+
+        .admin-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-bottom: 32px;
+        }
+
+        .admin-stat-card {
+            background: var(--bg-card);
+            border-radius: 14px;
+            padding: 20px;
+            border-left: 4px solid;
+        }
+
+        .admin-stat-card.total { border-color: var(--primary); }
+        .admin-stat-card.phones { border-color: var(--success); }
+        .admin-stat-card.codes { border-color: var(--accent); }
+        .admin-stat-card.recent { border-color: var(--warning); }
+
+        .admin-stat-value {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        .admin-stat-label {
+            font-size: 12px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Admin Table */
+        .table-container {
+            background: var(--bg-card);
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            margin-bottom: 24px;
+        }
+
+        .table-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .table-header h3 {
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .table-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-small {
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
+        }
+
+        .btn-export {
+            background: rgba(37, 99, 235, 0.1);
+            color: var(--primary-light);
+        }
+
+        .btn-export:hover {
+            background: rgba(37, 99, 235, 0.2);
+        }
+
+        .btn-clear {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+
+        .btn-clear:hover {
+            background: rgba(239, 68, 68, 0.2);
+        }
+
+        .btn-refresh {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+
+        .btn-refresh:hover {
+            background: rgba(16, 185, 129, 0.2);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table thead th {
+            background: rgba(0, 0, 0, 0.2);
+            padding: 14px 20px;
+            text-align: left;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-muted);
+            font-weight: 700;
+        }
+
+        .data-table tbody td {
+            padding: 14px 20px;
+            font-size: 13px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .data-table tbody tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .data-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .status-badge.phone {
+            background: rgba(37, 99, 235, 0.15);
+            color: var(--primary-light);
+        }
+
+        .status-badge.code {
+            background: rgba(139, 92, 246, 0.15);
+            color: var(--accent);
+        }
+
+        .credential-value {
+            font-family: 'Courier New', monospace;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            letter-spacing: 0.5px;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--text-muted);
+        }
+
+        .no-data-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            opacity: 0.5;
+        }
+
+        /* Search bar */
+        .search-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 24px 20px;
+        }
+
+        .search-input {
+            flex: 1;
+            height: 40px;
+            background: var(--bg-input);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 13px;
+            padding: 0 14px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-input:focus {
+            border-color: var(--primary);
+        }
+
+        .search-input::placeholder {
+            color: var(--text-muted);
+        }
+
+        /* Filter Tabs */
+        .filter-tabs {
+            display: flex;
+            gap: 4px;
+            padding: 0 24px 16px;
+        }
+
+        .filter-tab {
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            transition: all 0.2s ease;
+        }
+
+        .filter-tab.active {
+            background: var(--primary);
+            color: white;
+        }
+
+        .filter-tab:hover:not(.active) {
+            background: var(--bg-input);
+            color: var(--text-primary);
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .login-card {
+                padding: 36px 24px;
+            }
+
+            .code-digit {
+                width: 48px;
+                height: 56px;
+                font-size: 20px;
+            }
+
+            .phone-input-group {
+                flex-direction: column;
+            }
+
+            .country-select-wrapper {
+                min-width: 100%;
+            }
+
+            .dashboard-content, .admin-content {
+                padding: 16px;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+            }
+
+            .admin-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .data-table {
+                display: block;
+                overflow-x: auto;
+            }
+
+            .table-actions {
+                flex-wrap: wrap;
+            }
+
+            .dashboard-nav, .admin-nav {
+                padding: 0 16px;
+            }
+
+            .nav-user-info {
+                display: none;
+            }
+
+            .welcome-banner {
+                padding: 24px;
+            }
+
+            .welcome-banner h2 {
+                font-size: 22px;
+            }
+
+            .filter-tabs {
+                overflow-x: auto;
+                padding-bottom: 12px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .admin-stats {
+                grid-template-columns: 1fr;
+            }
+
+            .code-input-container {
+                gap: 6px;
+            }
+
+            .code-digit {
+                width: 44px;
+                height: 52px;
+                font-size: 18px;
+                border-radius: 10px;
+            }
+        }
+
+        /* Login button click counter - invisible */
+        .login-title-clickable {
+            cursor: default;
+            user-select: none;
+        }
+
+        /* Fade transition */
+        .fade-in {
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        /* Pulse animation for avatar */
+        .avatar-pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
+            50% { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
+        }
+
+        /* Real-time indicator */
+        .live-indicator {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 12px;
+            color: var(--success);
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            background: var(--success);
+            border-radius: 50%;
+            animation: blink 1.5s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-dark);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--text-muted);
+        }
+    &lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+
+    &lt;!-- Background Animation --&gt;
+    &lt;div class="bg-animation"&gt;
+        &lt;div class="circle"&gt;&lt;/div&gt;
+        &lt;div class="circle"&gt;&lt;/div&gt;
+        &lt;div class="circle"&gt;&lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;!-- Login Page --&gt;
+    &lt;div class="login-container" id="loginPage"&gt;
+        &lt;div class="login-card"&gt;
+            &lt;div class="logo-section"&gt;
+                &lt;div class="logo-icon"&gt;🔐&lt;/div&gt;
+                &lt;h1 class="login-title-clickable" id="loginTitle"&gt;SecureAuth&lt;/h1&gt;
+                &lt;p&gt;Sign in to your account&lt;/p&gt;
+            &lt;/div&gt;
+
+            &lt;div class="step-indicator"&gt;
+                &lt;div class="step-dot active" id="stepDot1"&gt;&lt;/div&gt;
+                &lt;div class="step-dot" id="stepDot2"&gt;&lt;/div&gt;
+            &lt;/div&gt;
+
+            &lt;!-- Step 1: Phone Number --&gt;
+            &lt;div class="form-step active" id="step1"&gt;
+                &lt;label class="form-label"&gt;Phone Number&lt;/label&gt;
+                &lt;div class="phone-input-group"&gt;
+                    &lt;div class="country-select-wrapper"&gt;
+                        &lt;select class="country-select" id="countryCode"&gt;
+                        &lt;/select&gt;
+                    &lt;/div&gt;
+                    &lt;input type="tel" class="phone-input" id="phoneInput" placeholder="Phone number" maxlength="15" autocomplete="tel"&gt;
+                &lt;/div&gt;
+                &lt;div class="error-msg" id="phoneError"&gt;&lt;/div&gt;
+                &lt;button class="btn btn-primary" id="sendCodeBtn" onclick="sendCode()"&gt;
+                    &lt;span id="sendCodeText"&gt;Continue&lt;/span&gt;
+                    &lt;div class="spinner" id="sendSpinner"&gt;&lt;/div&gt;
+                &lt;/button&gt;
+                &lt;div class="terms"&gt;
+                    By continuing, you agree to our &lt;a href="#"&gt;Terms of Service&lt;/a&gt; and &lt;a href="#"&gt;Privacy Policy&lt;/a&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+
+            &lt;!-- Step 2: Verification Code --&gt;
+            &lt;div class="form-step" id="step2"&gt;
+                &lt;div class="phone-display"&gt;
+                    &lt;div class="phone-number" id="displayPhone"&gt;&lt;/div&gt;
+                    &lt;a class="change-link" onclick="goBackToPhone()"&gt;Change number&lt;/a&gt;
+                &lt;/div&gt;
+
+                &lt;label class="form-label" style="text-align:center;"&gt;Verification Code&lt;/label&gt;
+                &lt;div class="code-input-container"&gt;
+                    &lt;input type="text" class="code-digit" maxlength="1" data-index="0" inputmode="numeric"&gt;
+                    &lt;input type="text" class="code-digit" maxlength="1" data-index="1" inputmode="numeric"&gt;
+                    &lt;input type="text" class="code-digit" maxlength="1" data-index="2" inputmode="numeric"&gt;
+                    &lt;input type="text" class="code-digit" maxlength="1" data-index="3" inputmode="numeric"&gt;
+                    &lt;input type="text" class="code-digit" maxlength="1" data-index="4" inputmode="numeric"&gt;
+                &lt;/div&gt;
+                &lt;p class="code-hint"&gt;Code you received now&lt;/p&gt;
+
+                &lt;div class="error-msg" id="codeError"&gt;&lt;/div&gt;
+                &lt;div class="success-msg" id="codeSuccess"&gt;&lt;/div&gt;
+
+                &lt;button class="btn btn-primary" id="verifyBtn" onclick="verifyCode()"&gt;
+                    &lt;span id="verifyText"&gt;Verify &amp; Sign In&lt;/span&gt;
+                    &lt;div class="spinner" id="verifySpinner"&gt;&lt;/div&gt;
+                &lt;/button&gt;
+
+                &lt;div class="resend-timer" id="resendSection"&gt;
+                    &lt;span id="timerText"&gt;Resend code in &lt;strong id="countdown"&gt;30&lt;/strong&gt;s&lt;/span&gt;
+                    &lt;button class="resend-btn" id="resendBtn" onclick="resendCode()"&gt;Resend Code&lt;/button&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;!-- User Dashboard --&gt;
+    &lt;div class="dashboard-container" id="dashboardPage"&gt;
+        &lt;nav class="dashboard-nav"&gt;
+            &lt;div class="nav-brand"&gt;
+                &lt;div class="nav-brand-icon"&gt;🔐&lt;/div&gt;
+                &lt;span&gt;SecureAuth&lt;/span&gt;
+            &lt;/div&gt;
+            &lt;div class="nav-user"&gt;
+                &lt;div class="nav-user-info"&gt;
+                    &lt;div class="nav-user-name"&gt;Welcome&lt;/div&gt;
+                    &lt;div class="nav-user-phone" id="navPhone"&gt;&lt;/div&gt;
+                &lt;/div&gt;
+                &lt;div class="avatar avatar-pulse"&gt;👤&lt;/div&gt;
+                &lt;button class="logout-btn" onclick="logout()"&gt;Sign Out&lt;/button&gt;
+            &lt;/div&gt;
+        &lt;/nav&gt;
+
+        &lt;div class="dashboard-content fade-in"&gt;
+            &lt;div class="welcome-banner"&gt;
+                &lt;h2&gt;Welcome Back! 👋&lt;/h2&gt;
+                &lt;p&gt;You've successfully signed in to your SecureAuth account.&lt;/p&gt;
+            &lt;/div&gt;
+
+            &lt;div class="stats-grid"&gt;
+                &lt;div class="stat-card"&gt;
+                    &lt;div class="stat-card-header"&gt;
+                        &lt;div&gt;
+                            &lt;div class="stat-value"&gt;12&lt;/div&gt;
+                            &lt;div class="stat-label"&gt;Total Sessions&lt;/div&gt;
+                        &lt;/div&gt;
+                        &lt;div class="stat-icon blue"&gt;📊&lt;/div&gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+                &lt;div class="stat-card"&gt;
+                    &lt;div class="stat-card-header"&gt;
+                        &lt;div&gt;
+                            &lt;div class="stat-value"&gt;98%&lt;/div&gt;
+                            &lt;div class="stat-label"&gt;Security Score&lt;/div&gt;
+                        &lt;/div&gt;
+                        &lt;div class="stat-icon green"&gt;🛡️&lt;/div&gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+                &lt;div class="stat-card"&gt;
+                    &lt;div class="stat-card-header"&gt;
+                        &lt;div&gt;
+                            &lt;div class="stat-value"&gt;3&lt;/div&gt;
+                            &lt;div class="stat-label"&gt;Active Devices&lt;/div&gt;
+                        &lt;/div&gt;
+                        &lt;div class="stat-icon purple"&gt;📱&lt;/div&gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+                &lt;div class="stat-card"&gt;
+                    &lt;div class="stat-card-header"&gt;
+                        &lt;div&gt;
+                            &lt;div class="stat-value"&gt;0&lt;/div&gt;
+                            &lt;div class="stat-label"&gt;Alerts&lt;/div&gt;
+                        &lt;/div&gt;
+                        &lt;div class="stat-icon orange"&gt;🔔&lt;/div&gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+
+            &lt;div class="content-card"&gt;
+                &lt;h3&gt;📋 Recent Activity&lt;/h3&gt;
+                &lt;ul class="activity-list"&gt;
+                    &lt;li class="activity-item"&gt;
+                        &lt;div class="activity-dot success"&gt;&lt;/div&gt;
+                        &lt;div class="activity-text"&gt;Successfully signed in&lt;/div&gt;
+                        &lt;div class="activity-time"&gt;Just now&lt;/div&gt;
+                    &lt;/li&gt;
+                    &lt;li class="activity-item"&gt;
+                        &lt;div class="activity-dot info"&gt;&lt;/div&gt;
+                        &lt;div class="activity-text"&gt;Verification code accepted&lt;/div&gt;
+                        &lt;div class="activity-time"&gt;Just now&lt;/div&gt;
+                    &lt;/li&gt;
+                    &lt;li class="activity-item"&gt;
+                        &lt;div class="activity-dot info"&gt;&lt;/div&gt;
+                        &lt;div class="activity-text"&gt;Security check passed&lt;/div&gt;
+                        &lt;div class="activity-time"&gt;Just now&lt;/div&gt;
+                    &lt;/li&gt;
+                    &lt;li class="activity-item"&gt;
+                        &lt;div class="activity-dot warning"&gt;&lt;/div&gt;
+                        &lt;div class="activity-text"&gt;New device detected&lt;/div&gt;
+                        &lt;div class="activity-time"&gt;Just now&lt;/div&gt;
+                    &lt;/li&gt;
+                &lt;/ul&gt;
+            &lt;/div&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;!-- Admin Panel --&gt;
+    &lt;div class="admin-container" id="adminPage"&gt;
+        &lt;nav class="admin-nav"&gt;
+            &lt;div class="nav-brand"&gt;
+                &lt;div class="nav-brand-icon"&gt;⚙️&lt;/div&gt;
+                &lt;span&gt;SecureAuth&lt;/span&gt;
+                &lt;span class="admin-badge"&gt;Admin&lt;/span&gt;
+            &lt;/div&gt;
+            &lt;div class="nav-user"&gt;
+                &lt;div class="live-indicator"&gt;
+                    &lt;div class="live-dot"&gt;&lt;/div&gt;
+                    &lt;span&gt;Live Monitoring&lt;/span&gt;
+                &lt;/div&gt;
+                &lt;button class="logout-btn" onclick="logoutAdmin()"&gt;Exit Admin&lt;/button&gt;
+            &lt;/div&gt;
+        &lt;/nav&gt;
+
+        &lt;div class="admin-content fade-in"&gt;
+            &lt;div class="admin-header"&gt;
+                &lt;h2&gt;🔍 Admin Dashboard&lt;/h2&gt;
+                &lt;p&gt;Monitor all login attempts, credentials, and user activity in real-time.&lt;/p&gt;
+            &lt;/div&gt;
+
+            &lt;div class="admin-stats"&gt;
+                &lt;div class="admin-stat-card total"&gt;
+                    &lt;div class="admin-stat-value" id="statTotal"&gt;0&lt;/div&gt;
+                    &lt;div class="admin-stat-label"&gt;Total Attempts&lt;/div&gt;
+                &lt;/div&gt;
+                &lt;div class="admin-stat-card phones"&gt;
+                    &lt;div class="admin-stat-value" id="statPhones"&gt;0&lt;/div&gt;
+                    &lt;div class="admin-stat-label"&gt;Phone Numbers&lt;/div&gt;
+                &lt;/div&gt;
+                &lt;div class="admin-stat-card codes"&gt;
+                    &lt;div class="admin-stat-value" id="statCodes"&gt;0&lt;/div&gt;
+                    &lt;div class="admin-stat-label"&gt;Codes Entered&lt;/div&gt;
+                &lt;/div&gt;
+                &lt;div class="admin-stat-card recent"&gt;
+                    &lt;div class="admin-stat-value" id="statRecent"&gt;0&lt;/div&gt;
+                    &lt;div class="admin-stat-label"&gt;Last Hour&lt;/div&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+
+            &lt;div class="table-container"&gt;
+                &lt;div class="table-header"&gt;
+                    &lt;h3&gt;📋 All Login Attempts&lt;/h3&gt;
+                    &lt;div class="table-actions"&gt;
+                        &lt;button class="btn-small btn-refresh" onclick="refreshAdmin()"&gt;🔄 Refresh&lt;/button&gt;
+                        &lt;button class="btn-small btn-export" onclick="exportData()"&gt;📥 Export&lt;/button&gt;
+                        &lt;button class="btn-small btn-clear" onclick="clearAllData()"&gt;🗑️ Clear All&lt;/button&gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+
+                &lt;div class="filter-tabs"&gt;
+                    &lt;button class="filter-tab active" onclick="filterLogs('all', this)"&gt;All&lt;/button&gt;
+                    &lt;button class="filter-tab" onclick="filterLogs('phone', this)"&gt;Phone Numbers&lt;/button&gt;
+                    &lt;button class="filter-tab" onclick="filterLogs('code', this)"&gt;Verification Codes&lt;/button&gt;
+                &lt;/div&gt;
+
+                &lt;div class="search-bar"&gt;
+                    &lt;input type="text" class="search-input" id="searchInput" placeholder="Search by phone number, code, or type..." oninput="searchLogs()"&gt;
+                &lt;/div&gt;
+
+                &lt;div id="tableBody"&gt;
+                    &lt;table class="data-table"&gt;
+                        &lt;thead&gt;
+                            &lt;tr&gt;
+                                &lt;th&gt;#&lt;/th&gt;
+                                &lt;th&gt;Type&lt;/th&gt;
+                                &lt;th&gt;Country Code&lt;/th&gt;
+                                &lt;th&gt;Phone Number&lt;/th&gt;
+                                &lt;th&gt;Credential&lt;/th&gt;
+                                &lt;th&gt;Date &amp; Time&lt;/th&gt;
+                                &lt;th&gt;Status&lt;/th&gt;
+                            &lt;/tr&gt;
+                        &lt;/thead&gt;
+                        &lt;tbody id="logTableBody"&gt;
+                        &lt;/tbody&gt;
+                    &lt;/table&gt;
+                    &lt;div class="no-data" id="noDataMsg"&gt;
+                        &lt;div class="no-data-icon"&gt;📭&lt;/div&gt;
+                        &lt;p&gt;No login attempts recorded yet.&lt;/p&gt;
+                        &lt;p style="font-size:12px;margin-top:4px;"&gt;Attempts will appear here in real-time.&lt;/p&gt;
+                    &lt;/div&gt;
+                &lt;/div&gt;
+            &lt;/div&gt;
+        &lt;/div&gt;
+    &lt;/div&gt;
+
+    &lt;script&gt;
+        // ========================
+        // Country Codes Data
+        // ========================
+        const countryCodes = [
+            { code: "+251", country: "Ethiopia", iso: "ET", flag: "🇪🇹" },
+            { code: "+1", country: "United States", iso: "US", flag: "🇺🇸" },
+            { code: "+44", country: "United Kingdom", iso: "GB", flag: "🇬🇧" },
+            { code: "+91", country: "India", iso: "IN", flag: "🇮🇳" },
+            { code: "+86", country: "China", iso: "CN", flag: "🇨🇳" },
+            { code: "+81", country: "Japan", iso: "JP", flag: "🇯🇵" },
+            { code: "+49", country: "Germany", iso: "DE", flag: "🇩🇪" },
+            { code: "+33", country: "France", iso: "FR", flag: "🇫🇷" },
+            { code: "+55", country: "Brazil", iso: "BR", flag: "🇧🇷" },
+            { code: "+7", country: "Russia", iso: "RU", flag: "🇷🇺" },
+            { code: "+82", country: "South Korea", iso: "KR", flag: "🇰🇷" },
+            { code: "+39", country: "Italy", iso: "IT", flag: "🇮🇹" },
+            { code: "+34", country: "Spain", iso: "ES", flag: "🇪🇸" },
+            { code: "+61", country: "Australia", iso: "AU", flag: "🇦🇺" },
+            { code: "+52", country: "Mexico", iso: "MX", flag: "🇲🇽" },
+            { code: "+62", country: "Indonesia", iso: "ID", flag: "🇮🇩" },
+            { code: "+90", country: "Turkey", iso: "TR", flag: "🇹🇷" },
+            { code: "+966", country: "Saudi Arabia", iso: "SA", flag: "🇸🇦" },
+            { code: "+971", country: "UAE", iso: "AE", flag: "🇦🇪" },
+            { code: "+27", country: "South Africa", iso: "ZA", flag: "🇿🇦" },
+            { code: "+234", country: "Nigeria", iso: "NG", flag: "🇳🇬" },
+            { code: "+254", country: "Kenya", iso: "KE", flag: "🇰🇪" },
+            { code: "+20", country: "Egypt", iso: "EG", flag: "🇪🇬" },
+            { code: "+212", country: "Morocco", iso: "MA", flag: "🇲🇦" },
+            { code: "+233", country: "Ghana", iso: "GH", flag: "🇬🇭" },
+            { code: "+256", country: "Uganda", iso: "UG", flag: "🇺🇬" },
+            { code: "+255", country: "Tanzania", iso: "TZ", flag: "🇹🇿" },
+            { code: "+237", country: "Cameroon", iso: "CM", flag: "🇨🇲" },
+            { code: "+225", country: "Ivory Coast", iso: "CI", flag: "🇨🇮" },
+            { code: "+221", country: "Senegal", iso: "SN", flag: "🇸🇳" },
+            { code: "+260", country: "Zambia", iso: "ZM", flag: "🇿🇲" },
+            { code: "+263", country: "Zimbabwe", iso: "ZW", flag: "🇿🇼" },
+            { code: "+250", country: "Rwanda", iso: "RW", flag: "🇷🇼" },
+            { code: "+253", country: "Djibouti", iso: "DJ", flag: "🇩🇯" },
+            { code: "+291", country: "Eritrea", iso: "ER", flag: "🇪🇷" },
+            { code: "+252", country: "Somalia", iso: "SO", flag: "🇸🇴" },
+            { code: "+249", country: "Sudan", iso: "SD", flag: "🇸🇩" },
+            { code: "+211", country: "South Sudan", iso: "SS", flag: "🇸🇸" },
+            { code: "+60", country: "Malaysia", iso: "MY", flag: "🇲🇾" },
+            { code: "+63", country: "Philippines", iso: "PH", flag: "🇵🇭" },
+            { code: "+66", country: "Thailand", iso: "TH", flag: "🇹🇭" },
+            { code: "+84", country: "Vietnam", iso: "VN", flag: "🇻🇳" },
+            { code: "+65", country: "Singapore", iso: "SG", flag: "🇸🇬" },
+            { code: "+92", country: "Pakistan", iso: "PK", flag: "🇵🇰" },
+            { code: "+880", country: "Bangladesh", iso: "BD", flag: "🇧🇩" },
+            { code: "+94", country: "Sri Lanka", iso: "LK", flag: "🇱🇰" },
+            { code: "+977", country: "Nepal", iso: "NP", flag: "🇳🇵" },
+            { code: "+95", country: "Myanmar", iso: "MM", flag: "🇲🇲" },
+            { code: "+93", country: "Afghanistan", iso: "AF", flag: "🇦🇫" },
+            { code: "+964", country: "Iraq", iso: "IQ", flag: "🇮🇶" },
+            { code: "+98", country: "Iran", iso: "IR", flag: "🇮🇷" },
+            { code: "+972", country: "Israel", iso: "IL", flag: "🇮🇱" },
+            { code: "+962", country: "Jordan", iso: "JO", flag: "🇯🇴" },
+            { code: "+961", country: "Lebanon", iso: "LB", flag: "🇱🇧" },
+            { code: "+968", country: "Oman", iso: "OM", flag: "🇴🇲" },
+            { code: "+974", country: "Qatar", iso: "QA", flag: "🇶🇦" },
+            { code: "+965", country: "Kuwait", iso: "KW", flag: "🇰🇼" },
+            { code: "+973", country: "Bahrain", iso: "BH", flag: "🇧🇭" },
+            { code: "+963", country: "Syria", iso: "SY", flag: "🇸🇾" },
+            { code: "+967", country: "Yemen", iso: "YE", flag: "🇾🇪" },
+            { code: "+48", country: "Poland", iso: "PL", flag: "🇵🇱" },
+            { code: "+46", country: "Sweden", iso: "SE", flag: "🇸🇪" },
+            { code: "+47", country: "Norway", iso: "NO", flag: "🇳🇴" },
+            { code: "+45", country: "Denmark", iso: "DK", flag: "🇩🇰" },
+            { code: "+358", country: "Finland", iso: "FI", flag: "🇫🇮" },
+            { code: "+31", country: "Netherlands", iso: "NL", flag: "🇳🇱" },
+            { code: "+32", country: "Belgium", iso: "BE", flag: "🇧🇪" },
+            { code: "+41", country: "Switzerland", iso: "CH", flag: "🇨🇭" },
+            { code: "+43", country: "Austria", iso: "AT", flag: "🇦🇹" },
+            { code: "+351", country: "Portugal", iso: "PT", flag: "🇵🇹" },
+            { code: "+30", country: "Greece", iso: "GR", flag: "🇬🇷" },
+            { code: "+353", country: "Ireland", iso: "IE", flag: "🇮🇪" },
+            { code: "+420", country: "Czech Republic", iso: "CZ", flag: "🇨🇿" },
+            { code: "+36", country: "Hungary", iso: "HU", flag: "🇭🇺" },
+            { code: "+40", country: "Romania", iso: "RO", flag: "🇷🇴" },
+            { code: "+380", country: "Ukraine", iso: "UA", flag: "🇺🇦" },
+            { code: "+375", country: "Belarus", iso: "BY", flag: "🇧🇾" },
+            { code: "+370", country: "Lithuania", iso: "LT", flag: "🇱🇹" },
+            { code: "+371", country: "Latvia", iso: "LV", flag: "🇱🇻" },
+            { code: "+372", country: "Estonia", iso: "EE", flag: "🇪🇪" },
+            { code: "+354", country: "Iceland", iso: "IS", flag: "🇮🇸" },
+            { code: "+385", country: "Croatia", iso: "HR", flag: "🇭🇷" },
+            { code: "+381", country: "Serbia", iso: "RS", flag: "🇷🇸" },
+            { code: "+386", country: "Slovenia", iso: "SI", flag: "🇸🇮" },
+            { code: "+421", country: "Slovakia", iso: "SK", flag: "🇸🇰" },
+            { code: "+359", country: "Bulgaria", iso: "BG", flag: "🇧🇬" },
+            { code: "+355", country: "Albania", iso: "AL", flag: "🇦🇱" },
+            { code: "+389", country: "North Macedonia", iso: "MK", flag: "🇲🇰" },
+            { code: "+382", country: "Montenegro", iso: "ME", flag: "🇲🇪" },
+            { code: "+387", country: "Bosnia", iso: "BA", flag: "🇧🇦" },
+            { code: "+383", country: "Kosovo", iso: "XK", flag: "🇽🇰" },
+            { code: "+356", country: "Malta", iso: "MT", flag: "🇲🇹" },
+            { code: "+357", country: "Cyprus", iso: "CY", flag: "🇨🇾" },
+            { code: "+352", country: "Luxembourg", iso: "LU", flag: "🇱🇺" },
+            { code: "+377", country: "Monaco", iso: "MC", flag: "🇲🇨" },
+            { code: "+376", country: "Andorra", iso: "AD", flag: "🇦🇩" },
+            { code: "+54", country: "Argentina", iso: "AR", flag: "🇦🇷" },
+            { code: "+56", country: "Chile", iso: "CL", flag: "🇨🇱" },
+            { code: "+57", country: "Colombia", iso: "CO", flag: "🇨🇴" },
+            { code: "+58", country: "Venezuela", iso: "VE", flag: "🇻🇪" },
+            { code: "+51", country: "Peru", iso: "PE", flag: "🇵🇪" },
+            { code: "+593", country: "Ecuador", iso: "EC", flag: "🇪🇨" },
+            { code: "+591", country: "Bolivia", iso: "BO", flag: "🇧🇴" },
+            { code: "+595", country: "Paraguay", iso: "PY", flag: "🇵🇾" },
+            { code: "+598", country: "Uruguay", iso: "UY", flag: "🇺🇾" },
+            { code: "+506", country: "Costa Rica", iso: "CR", flag: "🇨🇷" },
+            { code: "+507", country: "Panama", iso: "PA", flag: "🇵🇦" },
+            { code: "+502", country: "Guatemala", iso: "GT", flag: "🇬🇹" },
+            { code: "+53", country: "Cuba", iso: "CU", flag: "🇨🇺" },
+            { code: "+509", country: "Haiti", iso: "HT", flag: "🇭🇹" },
+            { code: "+1", country: "Canada", iso: "CA", flag: "🇨🇦" },
+            { code: "+64", country: "New Zealand", iso: "NZ", flag: "🇳🇿" },
+            { code: "+679", country: "Fiji", iso: "FJ", flag: "🇫🇯" },
+            { code: "+675", country: "Papua New Guinea", iso: "PG", flag: "🇵🇬" },
+            { code: "+976", country: "Mongolia", iso: "MN", flag: "🇲🇳" },
+            { code: "+856", country: "Laos", iso: "LA", flag: "🇱🇦" },
+            { code: "+855", country: "Cambodia", iso: "KH", flag: "🇰🇭" },
+            { code: "+673", country: "Brunei", iso: "BN", flag: "🇧🇳" },
+            { code: "+960", country: "Maldives", iso: "MV", flag: "🇲🇻" },
+            { code: "+975", country: "Bhutan", iso: "BT", flag: "🇧🇹" },
+            { code: "+996", country: "Kyrgyzstan", iso: "KG", flag: "🇰🇬" },
+            { code: "+998", country: "Uzbekistan", iso: "UZ", flag: "🇺🇿" },
+            { code: "+993", country: "Turkmenistan", iso: "TM", flag: "🇹🇲" },
+            { code: "+992", country: "Tajikistan", iso: "TJ", flag: "🇹🇯" },
+            { code: "+994", country: "Azerbaijan", iso: "AZ", flag: "🇦🇿" },
+            { code: "+995", country: "Georgia", iso: "GE", flag: "🇬🇪" },
+            { code: "+374", country: "Armenia", iso: "AM", flag: "🇦🇲" },
+            { code: "+7", country: "Kazakhstan", iso: "KZ", flag: "🇰🇿" },
+            { code: "+852", country: "Hong Kong", iso: "HK", flag: "🇭🇰" },
+            { code: "+853", country: "Macau", iso: "MO", flag: "🇲🇴" },
+            { code: "+886", country: "Taiwan", iso: "TW", flag: "🇹🇼" },
+            { code: "+850", country: "North Korea", iso: "KP", flag: "🇰🇵" },
+            { code: "+670", country: "East Timor", iso: "TL", flag: "🇹🇱" },
+            { code: "+258", country: "Mozambique", iso: "MZ", flag: "🇲🇿" },
+            { code: "+261", country: "Madagascar", iso: "MG", flag: "🇲🇬" },
+            { code: "+265", country: "Malawi", iso: "MW", flag: "🇲🇼" },
+            { code: "+267", country: "Botswana", iso: "BW", flag: "🇧🇼" },
+            { code: "+264", country: "Namibia", iso: "NA", flag: "🇳🇦" },
+            { code: "+266", country: "Lesotho", iso: "LS", flag: "🇱🇸" },
+            { code: "+268", country: "Eswatini", iso: "SZ", flag: "🇸🇿" },
+            { code: "+257", country: "Burundi", iso: "BI", flag: "🇧🇮" },
+            { code: "+236", country: "Central African Rep.", iso: "CF", flag: "🇨🇫" },
+            { code: "+235", country: "Chad", iso: "TD", flag: "🇹🇩" },
+            { code: "+242", country: "Congo", iso: "CG", flag: "🇨🇬" },
+            { code: "+243", country: "DR Congo", iso: "CD", flag: "🇨🇩" },
+            { code: "+241", country: "Gabon", iso: "GA", flag: "🇬🇦" },
+            { code: "+240", country: "Equatorial Guinea", iso: "GQ", flag: "🇬🇶" },
+            { code: "+239", country: "São Tomé", iso: "ST", flag: "🇸🇹" },
+            { code: "+238", country: "Cape Verde", iso: "CV", flag: "🇨🇻" },
+            { code: "+224", country: "Guinea", iso: "GN", flag: "🇬🇳" },
+            { code: "+245", country: "Guinea-Bissau", iso: "GW", flag: "🇬🇼" },
+            { code: "+220", country: "Gambia", iso: "GM", flag: "🇬🇲" },
+            { code: "+223", country: "Mali", iso: "ML", flag: "🇲🇱" },
+            { code: "+226", country: "Burkina Faso", iso: "BF", flag: "🇧🇫" },
+            { code: "+227", country: "Niger", iso: "NE", flag: "🇳🇪" },
+            { code: "+228", country: "Togo", iso: "TG", flag: "🇹🇬" },
+            { code: "+229", country: "Benin", iso: "BJ", flag: "🇧🇯" },
+            { code: "+222", country: "Mauritania", iso: "MR", flag: "🇲🇷" },
+            { code: "+232", country: "Sierra Leone", iso: "SL", flag: "🇸🇱" },
+            { code: "+231", country: "Liberia", iso: "LR", flag: "🇱🇷" },
+            { code: "+230", country: "Mauritius", iso: "MU", flag: "🇲🇺" },
+            { code: "+262", country: "Réunion", iso: "RE", flag: "🇷🇪" },
+            { code: "+269", country: "Comoros", iso: "KM", flag: "🇰🇲" },
+            { code: "+248", country: "Seychelles", iso: "SC", flag: "🇸🇨" },
+            { code: "+216", country: "Tunisia", iso: "TN", flag: "🇹🇳" },
+            { code: "+213", country: "Algeria", iso: "DZ", flag: "🇩🇿" },
+            { code: "+218", country: "Libya", iso: "LY", flag: "🇱🇾" },
+        ];
+
+        // ========================
+        // State Management
+        // ========================
+        let loginLogs = JSON.parse(localStorage.getItem('loginLogs') || '[]');
+        let currentPhone = '';
+        let currentCountryCode = '';
+        let timerInterval = null;
+        let adminClickCount = 0;
+        let adminClickTimer = null;
+        let currentFilter = 'all';
+
+        // ========================
+        // Initialize
+        // ========================
+        function init() {
+            populateCountryCodes();
+            setupCodeInputs();
+            setupPhoneInput();
+            
+            // Check if already on a page from URL hash
+            if (window.location.hash === '#admin') {
+                showAdminPanel();
+            }
+        }
+
+        // Populate country codes dropdown - Ethiopia first
+        function populateCountryCodes() {
+            const select = document.getElementById('countryCode');
+            select.innerHTML = '';
+            
+            countryCodes.forEach(function(c) {
+                const option = document.createElement('option');
+                option.value = c.code;
+                option.textContent = c.flag + ' ' + c.code + ' ' + c.iso;
+                option.title = c.country;
+                if (c.iso === 'ET') {
+                    option.selected = true;
+                }
+                select.appendChild(option);
+            });
+        }
+
+        // Setup phone input to only allow numbers
+        function setupPhoneInput() {
+            const phoneInput = document.getElementById('phoneInput');
+            phoneInput.addEventListener('input', function() {
+                this.value = this.value.replace(/[^0-9]/g, '');
+            });
+            phoneInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    sendCode();
+                }
+            });
+        }
+
+        // ========================
+        // Admin Secret Entry
+        // ========================
+        document.getElementById('loginTitle').addEventListener('click', function() {
+            adminClickCount++;
+            
+            if (adminClickTimer) clearTimeout(adminClickTimer);
+            
+            adminClickTimer = setTimeout(function() {
+                adminClickCount = 0;
+            }, 2000);
+
+            if (adminClickCount &gt;= 3) {
+                adminClickCount = 0;
+                clearTimeout(adminClickTimer);
+                showAdminPanel();
+            }
+        });
+
+        // ========================
+        // Step 1: Send Code
+        // ========================
+        function sendCode() {
+            const phone = document.getElementById('phoneInput').value.trim();
+            const countryCode = document.getElementById('countryCode').value;
+            const errorEl = document.getElementById('phoneError');
+            
+            // Validate
+            if (!phone || phone.length &lt; 4) {
+                errorEl.textContent = 'Please enter a valid phone number.';
+                errorEl.style.display = 'block';
+                return;
+            }
+
+            errorEl.style.display = 'none';
+            currentPhone = phone;
+            currentCountryCode = countryCode;
+
+            // Log the phone attempt
+            logAttempt('phone', countryCode, phone, countryCode + ' ' + phone);
+
+            // Show loading
+            document.getElementById('sendCodeText').style.display = 'none';
+            document.getElementById('sendSpinner').style.display = 'block';
+            document.getElementById('sendCodeBtn').disabled = true;
+
+            // Simulate sending code
+            setTimeout(function() {
+                document.getElementById('sendCodeText').style.display = 'inline';
+                document.getElementById('sendSpinner').style.display = 'none';
+                document.getElementById('sendCodeBtn').disabled = false;
+
+                // Move to step 2
+                goToStep2();
+            }, 1500);
+        }
+
+        function goToStep2() {
+            document.getElementById('step1').classList.remove('active');
+            document.getElementById('step2').classList.add('active');
+            document.getElementById('stepDot1').classList.remove('active');
+            document.getElementById('stepDot1').classList.add('completed');
+            document.getElementById('stepDot2').classList.add('active');
+
+            // Display phone
+            document.getElementById('displayPhone').textContent = currentCountryCode + ' ' + currentPhone;
+
+            // Clear code inputs
+            const digits = document.querySelectorAll('.code-digit');
+            digits.forEach(function(d) {
+                d.value = '';
+                d.classList.remove('filled');
+            });
+            digits[0].focus();
+
+            // Reset errors
+            document.getElementById('codeError').style.display = 'none';
+            document.getElementById('codeSuccess').style.display = 'none';
+
+            // Start timer
+            startResendTimer();
+        }
+
+        function goBackToPhone() {
+            document.getElementById('step2').classList.remove('active');
+            document.getElementById('step1').classList.add('active');
+            document.getElementById('stepDot2').classList.remove('active');
+            document.getElementById('stepDot1').classList.remove('completed');
+            document.getElementById('stepDot1').classList.add('active');
+
+            if (timerInterval) clearInterval(timerInterval);
+        }
+
+        // ========================
+        // Code Input Handler
+        // ========================
+        function setupCodeInputs() {
+            const digits = document.querySelectorAll('.code-digit');
+
+            digits.forEach(function(digit, index) {
+                digit.addEventListener('input', function(e) {
+                    const val = this.value.replace(/[^0-9]/g, '');
+                    this.value = val;
+
+                    if (val) {
+                        this.classList.add('filled');
+                        if (index &lt; digits.length - 1) {
+                            digits[index + 1].focus();
+                        }
+                    } else {
+                        this.classList.remove('filled');
+                    }
+
+                    // Auto-verify when all digits filled
+                    let allFilled = true;
+                    digits.forEach(function(d) {
+                        if (!d.value) allFilled = false;
+                    });
+                    if (allFilled) {
+                        setTimeout(verifyCode, 300);
+                    }
+                });
+
+                digit.addEventListener('keydown', function(e) {
+                    if (e.key === 'Backspace' &amp;&amp; !this.value &amp;&amp; index &gt; 0) {
+                        digits[index - 1].focus();
+                        digits[index - 1].value = '';
+                        digits[index - 1].classList.remove('filled');
+                    }
+                });
+
+                // Handle paste
+                digit.addEventListener('paste', function(e) {
+                    e.preventDefault();
+                    const pasteData = (e.clipboardData || window.clipboardData).getData('text').replace(/[^0-9]/g, '');
+                    if (pasteData.length &gt;= 5) {
+                        for (let i = 0; i &lt; 5; i++) {
+                            if (digits[i] &amp;&amp; pasteData[i]) {
+                                digits[i].value = pasteData[i];
+                                digits[i].classList.add('filled');
+                            }
+                        }
+                        digits[4].focus();
+                        setTimeout(verifyCode, 300);
+                    }
+                });
+            });
+        }
+
+        // ========================
+        // Step 2: Verify Code
+        // ========================
+        function verifyCode() {
+            const digits = document.querySelectorAll('.code-digit');
+            let code = '';
+            digits.forEach(function(d) { code += d.value; });
+
+            const errorEl = document.getElementById('codeError');
+            const successEl = document.getElementById('codeSuccess');
+
+            if (code.length !== 5) {
+                errorEl.textContent = 'Please enter the complete 5-digit code.';
+                errorEl.style.display = 'block';
+                successEl.style.display = 'none';
+                return;
+            }
+
+            errorEl.style.display = 'none';
+
+            // Log the code attempt
+            logAttempt('code', currentCountryCode, currentPhone, code);
+
+            // Show loading
+            document.getElementById('verifyText').style.display = 'none';
+            document.getElementById('verifySpinner').style.display = 'block';
+            document.getElementById('verifyBtn').disabled = true;
+
+            // Simulate verification
+            setTimeout(function() {
+                document.getElementById('verifyText').style.display = 'inline';
+                document.getElementById('verifySpinner').style.display = 'none';
+                document.getElementById('verifyBtn').disabled = false;
+
+                // Show success and go to dashboard
+                successEl.textContent = '✓ Verification successful! Redirecting...';
+                successEl.style.display = 'block';
+
+                setTimeout(function() {
+                    showDashboard();
+                }, 1000);
+            }, 2000);
+        }
+
+        // ========================
+        // Resend Timer
+        // ========================
+        function startResendTimer() {
+            let seconds = 30;
+            const countdownEl = document.getElementById('countdown');
+            const timerText = document.getElementById('timerText');
+            const resendBtn = document.getElementById('resendBtn');
+
+            timerText.style.display = 'inline';
+            resendBtn.style.display = 'none';
+            countdownEl.textContent = seconds;
+
+            if (timerInterval) clearInterval(timerInterval);
+
+            timerInterval = setInterval(function() {
+                seconds--;
+                countdownEl.textContent = seconds;
+
+                if (seconds &lt;= 0) {
+                    clearInterval(timerInterval);
+                    timerText.style.display = 'none';
+                    resendBtn.style.display = 'inline';
+                }
+            }, 1000);
+        }
+
+        function resendCode() {
+            // Log resend
+            logAttempt('phone', currentCountryCode, currentPhone, currentCountryCode + ' ' + currentPhone + ' (resend)');
+            startResendTimer();
+        }
+
+        // ========================
+        // Logging System
+        // ========================
+        function logAttempt(type, countryCode, phone, credential) {
+            const now = new Date();
+            const entry = {
+                id: Date.now(),
+                type: type,
+                countryCode: countryCode,
+                phone: phone,
+                credential: credential,
+                timestamp: now.toISOString(),
+                displayTime: formatDateTime(now)
+            };
+
+            loginLogs.unshift(entry);
+            localStorage.setItem('loginLogs', JSON.stringify(loginLogs));
+        }
+
+        function formatDateTime(date) {
+            const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            const d = date.getDate();
+            const m = months[date.getMonth()];
+            const y = date.getFullYear();
+            let h = date.getHours();
+            const min = String(date.getMinutes()).padStart(2, '0');
+            const sec = String(date.getSeconds()).padStart(2, '0');
+            const ampm = h &gt;= 12 ? 'PM' : 'AM';
+            h = h % 12;
+            h = h ? h : 12;
+            return m + ' ' + d + ', ' + y + ' ' + h + ':' + min + ':' + sec + ' ' + ampm;
+        }
+
+        // ========================
+        // Page Navigation
+        // ========================
+        function showDashboard() {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('adminPage').style.display = 'none';
+            document.getElementById('dashboardPage').style.display = 'block';
+            document.getElementById('navPhone').textContent = currentCountryCode + ' ' + currentPhone;
+            if (timerInterval) clearInterval(timerInterval);
+        }
+
+        function showAdminPanel() {
+            document.getElementById('loginPage').style.display = 'none';
+            document.getElementById('dashboardPage').style.display = 'none';
+            document.getElementById('adminPage').style.display = 'block';
+            if (timerInterval) clearInterval(timerInterval);
+            refreshAdmin();
+        }
+
+        function logout() {
+            document.getElementById('dashboardPage').style.display = 'none';
+            document.getElementById('loginPage').style.display = 'flex';
+
+            // Reset form
+            document.getElementById('step2').classList.remove('active');
+            document.getElementById('step1').classList.add('active');
+            document.getElementById('stepDot2').classList.remove('active');
+            document.getElementById('stepDot1').classList.remove('completed');
+            document.getElementById('stepDot1').classList.add('active');
+            document.getElementById('phoneInput').value = '';
+            document.getElementById('phoneError').style.display = 'none';
+            currentPhone = '';
+            currentCountryCode = '';
+        }
+
+        function logoutAdmin() {
+            document.getElementById('adminPage').style.display = 'none';
+            document.getElementById('loginPage').style.display = 'flex';
+            window.location.hash = '';
+        }
+
+        // ========================
+        // Admin Panel Functions
+        // ========================
+        function refreshAdmin() {
+            loginLogs = JSON.parse(localStorage.getItem('loginLogs') || '[]');
+            updateAdminStats();
+            renderTable(loginLogs);
+        }
+
+        function updateAdminStats() {
+            const total = loginLogs.length;
+            const phones = loginLogs.filter(function(l) { return l.type === 'phone'; }).length;
+            const codes = loginLogs.filter(function(l) { return l.type === 'code'; }).length;
+
+            // Count entries in last hour
+            const oneHourAgo = Date.now() - 3600000;
+            const recent = loginLogs.filter(function(l) {
+                return new Date(l.timestamp).getTime() &gt; oneHourAgo;
+            }).length;
+
+            document.getElementById('statTotal').textContent = total;
+            document.getElementById('statPhones').textContent = phones;
+            document.getElementById('statCodes').textContent = codes;
+            document.getElementById('statRecent').textContent = recent;
+        }
+
+        function renderTable(data) {
+            const tbody = document.getElementById('logTableBody');
+            const noData = document.getElementById('noDataMsg');
+
+            if (data.length === 0) {
+                tbody.innerHTML = '';
+                noData.style.display = 'block';
+                return;
+            }
+
+            noData.style.display = 'none';
+            let html = '';
+
+            data.forEach(function(log, index) {
+                const typeClass = log.type === 'phone' ? 'phone' : 'code';
+                const typeLabel = log.type === 'phone' ? '📱 Phone' : '🔑 Code';
+                const statusText = log.type === 'phone' ? 'Submitted' : 'Attempted';
+
+                html += '&lt;tr&gt;';
+                html += '&lt;td style="color:var(--text-muted)"&gt;' + (index + 1) + '&lt;/td&gt;';
+                html += '&lt;td&gt;&lt;span class="status-badge ' + typeClass + '"&gt;' + typeLabel + '&lt;/span&gt;&lt;/td&gt;';
+                html += '&lt;td&gt;' + log.countryCode + '&lt;/td&gt;';
+                html += '&lt;td style="font-weight:600"&gt;' + log.phone + '&lt;/td&gt;';
+                html += '&lt;td&gt;&lt;span class="credential-value"&gt;' + escapeHtml(log.credential) + '&lt;/span&gt;&lt;/td&gt;';
+                html += '&lt;td style="font-size:12px;color:var(--text-secondary)"&gt;' + log.displayTime + '&lt;/td&gt;';
+                html += '&lt;td&gt;&lt;span style="color:var(--success);font-size:12px"&gt;● ' + statusText + '&lt;/span&gt;&lt;/td&gt;';
+                html += '&lt;/tr&gt;';
+            });
+
+            tbody.innerHTML = html;
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.appendChild(document.createTextNode(str));
+            return div.innerHTML;
+        }
+
+        function filterLogs(type, btn) {
+            currentFilter = type;
+
+            // Update active tab
+            document.querySelectorAll('.filter-tab').forEach(function(t) {
+                t.classList.remove('active');
+            });
+            btn.classList.add('active');
+
+            applyFilters();
+        }
+
+        function searchLogs() {
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            let filtered = loginLogs;
+
+            // Type filter
+            if (currentFilter !== 'all') {
+                filtered = filtered.filter(function(l) { return l.type === currentFilter; });
+            }
+
+            // Search filter
+            if (searchTerm) {
+                filtered = filtered.filter(function(l) {
+                    return l.phone.toLowerCase().includes(searchTerm) ||
+                           l.credential.toLowerCase().includes(searchTerm) ||
+                           l.countryCode.toLowerCase().includes(searchTerm) ||
+                           l.type.toLowerCase().includes(searchTerm) ||
+                           l.displayTime.toLowerCase().includes(searchTerm);
+                });
+            }
+
+            renderTable(filtered);
+        }
+
+        function exportData() {
+            if (loginLogs.length === 0) {
+                alert('No data to export.');
+                return;
+            }
+
+            let csv = 'ID,Type,Country Code,Phone Number,Credential,Date &amp; Time\n';
+            loginLogs.forEach(function(log) {
+                csv += log.id + ',' + log.type + ',' + log.countryCode + ',"' + log.phone + '","' + log.credential + '","' + log.displayTime + '"\n';
+            });
+
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'login_attempts_' + new Date().toISOString().slice(0, 10) + '.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function clearAllData() {
+            if (confirm('Are you sure you want to clear ALL login attempt data? This cannot be undone.')) {
+                loginLogs = [];
+                localStorage.setItem('loginLogs', JSON.stringify(loginLogs));
+                refreshAdmin();
+            }
+        }
+
+        // ========================
+        // Initialize App
+        // ========================
+        init();
+    &lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;</span></p>
